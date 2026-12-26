@@ -8,6 +8,7 @@
 - Линт и формат: `.\.venv\Scripts\python.exe -m ruff check backend tests` и `.\.venv\Scripts\python.exe -m ruff format --check backend tests`.
 - Из `frontend/`: `npm.cmd ci`, `npm.cmd run dev`, `npm.cmd run typecheck`, `npm.cmd run build`.
 - Перед коммитом запускай pytest, обе проверки Ruff, проверку типов и сборку фронтенда.
+- В OpenCode для этих пяти проверок используй `/test`. Подробности — в [стандартах разработки](docs/development-standards.md).
 
 ## Структура проекта
 

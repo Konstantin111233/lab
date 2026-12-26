@@ -1,4 +1,40 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "model": "openai/gpt-6.2-sol"
+  "model": "openai/gpt-6.2-sol",
+  "small_model": "openai/gpt-5.6-terra",
+  "shell": "powershell.exe",
+  "instructions": ["docs/development-standards.md"],
+  "permission": {
+    "edit": { "*": "ask", "course/*": "deny" },
+    "bash": {
+      "*": "ask",
+      "git status": "allow",
+      "git status --short": "allow",
+      "git diff": "allow",
+      "git log --oneline": "allow",
+      "./.venv/Scripts/python.exe -m pytest -q": "allow",
+      "./.venv/Scripts/python.exe -m ruff check backend tests": "allow",
+      "./.venv/Scripts/python.exe -m ruff format --check backend tests": "allow",
+      "npm.cmd --prefix frontend run typecheck": "allow",
+      "npm.cmd --prefix frontend run build": "allow",
+      "rm -rf*": "deny",
+      "Remove-Item*": "deny",
+      "git push*": "deny"
+    },
+    "external_directory": "deny",
+    "webfetch": "allow"
+  },
+  "formatter": true,
+  "lsp": true,
+  "agent": {
+    "plan": { "temperature": 0.1 },
+    "build": { "temperature": 0.2 }
+  },
+  "command": {
+    "test": {
+      "description": "Запустить pytest, Ruff, проверку типов и сборку",
+      "agent": "build",
+      "template": "Из корня StudyFlow запусти через инструмент терминала пять команд. Передавай каждую отдельным вызовом, точно как написано, без объединения и без дополнительных команд:\n1. ./.venv/Scripts/python.exe -m pytest -q\n2. ./.venv/Scripts/python.exe -m ruff check backend tests\n3. ./.venv/Scripts/python.exe -m ruff format --check backend tests\n4. npm.cmd --prefix frontend run typecheck\n5. npm.cmd --prefix frontend run build\nСообщи фактический результат каждого запуска. Если проверка упала, назови причину и предложи минимальное исправление. Не меняй файлы и не подгоняй тесты."
+    }
+  }
 }

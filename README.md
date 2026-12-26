@@ -34,3 +34,4 @@ npm.cmd run dev
   - [API](docs/API.md) · [OpenAPI 3.1](docs/openapi.json) · [Экраны](docs/SCREENS.md)
   - [Архитектура](docs/ARCHITECTURE.md) · [ADR по SQLite](docs/adr/0001-sqlite.md) · [Эксперимент](docs/experiment.md)
 - [Журнал промптов](docs/prompts.md).
+- [ЛР №7 — дизайн, бэкенд и фронтенд](docs/lab7.md) — части 1–3.

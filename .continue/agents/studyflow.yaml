@@ -1,0 +1,31 @@
+# Профиль рабочего пространства для Continue 2.0.0; совпадает с ../config.yaml.
+name: StudyFlow — локальные модели
+version: 1.0.0
+schema: v1
+
+models:
+  - name: Qwen3 8B
+    provider: ollama
+    model: qwen3:8b
+    apiBase: http://127.0.0.1:11434
+    roles: [chat, edit, apply]
+    capabilities: [tool_use]
+    defaultCompletionOptions:
+      contextLength: 4096
+      maxTokens: 768
+      reasoning: false
+      keepAlive: 45
+
+  - name: Qwen2.5-Coder 1.5B
+    provider: ollama
+    model: qwen2.5-coder:1.5b
+    apiBase: http://127.0.0.1:11434
+    roles: [autocomplete]
+    defaultCompletionOptions:
+      contextLength: 2048
+      maxTokens: 64
+      keepAlive: 15
+    autocompleteOptions:
+      debounceDelay: 300
+      maxPromptTokens: 1024
+      onlyMyCode: true

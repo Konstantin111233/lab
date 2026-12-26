@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Annotated, Literal
 
 from pydantic import (
@@ -15,7 +15,7 @@ Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max
 Title = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
 Color = Annotated[str, Field(pattern=r"^#[0-9A-Fa-f]{6}$")]
 Description = Annotated[str, Field(max_length=2000)]
-RecordId = Annotated[int, Field(gt=0)]
+RecordId = Annotated[int, Field(gt=0, strict=True)]
 Priority = Literal["low", "normal", "high"]
 Status = Literal["not_started", "in_progress", "done"]
 
@@ -23,11 +23,31 @@ Status = Literal["not_started", "in_progress", "done"]
 class Input(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
+    @field_validator("name", "title", check_fields=False)
+    @classmethod
+    def reject_null_character(cls, value: str | None) -> str | None:
+        if value is not None and "\0" in value:
+            raise ValueError("Название содержит недопустимый символ")
+        return value
+
     @field_validator("due_at", mode="before", check_fields=False)
     @classmethod
     def require_date_time(cls, value: object) -> object:
         if not isinstance(value, str) or "T" not in value:
             raise ValueError("Укажите дату и время со смещением часового пояса")
+        return value
+
+    @field_validator("due_at", check_fields=False)
+    @classmethod
+    def check_deadline_range(cls, value: datetime | None) -> datetime | None:
+        if value is None:
+            return None
+        try:
+            utc_day = value.astimezone(UTC).date()
+        except OverflowError as exc:
+            raise ValueError("Дедлайн за пределами поддерживаемых дат") from exc
+        if utc_day in (date.min, date.max):
+            raise ValueError("Дедлайн за пределами поддерживаемых дат")
         return value
 
 
@@ -95,8 +115,14 @@ class TaskOut(BaseModel):
         return value.replace(tzinfo=UTC) if value.tzinfo is None else value
 
 
+class BusiestDayOut(BaseModel):
+    date: date
+    task_count: Annotated[int, Field(ge=1)]
+
+
 class SummaryOut(BaseModel):
     overdue: list[TaskOut]
     today: list[TaskOut]
     next_7_days: list[TaskOut]
-    completion_percent: int
+    completion_percent: Annotated[int, Field(ge=0, le=100)]
+    busiest_day: BusiestDayOut | None

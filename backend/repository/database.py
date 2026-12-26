@@ -11,9 +11,14 @@ from sqlalchemy.pool import StaticPool
 def build_engine(database_url: str | URL) -> Engine:
     url = make_url(database_url)
     if url.database == ":memory:":
-        engine = create_engine(url, poolclass=StaticPool, connect_args={"check_same_thread": False})
+        engine = create_engine(
+            url,
+            poolclass=StaticPool,
+            connect_args={"check_same_thread": False},
+            hide_parameters=True,
+        )
     else:
-        engine = create_engine(url)
+        engine = create_engine(url, hide_parameters=True)
 
     @event.listens_for(engine, "connect")
     def enable_foreign_keys(connection, _record) -> None:

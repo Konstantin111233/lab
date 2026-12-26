@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { pageSize } from "../api/study";
 import { Button, Spinner } from "./ui/Controls";
 
 export function LoadingState({ text = "Загрузка…" }: { text?: string }) {
@@ -26,10 +27,10 @@ export function CourseLabel({ name, color }: { name: string; color?: string }) {
 }
 
 export function Pagination({ offset, total, onChange }: { offset: number; total: number; onChange: (offset: number) => void }) {
-  if (total <= 20) return null;
+  if (total <= pageSize) return null;
   return <nav className="pagination" aria-label="Страницы">
-    <button disabled={offset === 0} onClick={() => onChange(offset - 20)}>Назад</button>
-    <span>{Math.floor(offset / 20) + 1} из {Math.ceil(total / 20)}</span>
-    <button disabled={offset + 20 >= total} onClick={() => onChange(offset + 20)}>Далее</button>
+    <button disabled={offset === 0} onClick={() => onChange(offset - pageSize)}>Назад</button>
+    <span>{Math.floor(offset / pageSize) + 1} из {Math.ceil(total / pageSize)}</span>
+    <button disabled={offset + pageSize >= total} onClick={() => onChange(offset + pageSize)}>Далее</button>
   </nav>;
 }

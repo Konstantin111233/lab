@@ -13,6 +13,12 @@ export type TaskPatch = Schemas["TaskPatch"];
 export type Filters = { course_id: string; status: Status | ""; priority: Priority | "" };
 export type Page<T> = { items: T[]; total: number };
 
+export const pageSize = 20;
+
+export function lastPageOffset(total: number) {
+  return Math.max(0, Math.ceil(total / pageSize) - 1) * pageSize;
+}
+
 export const statusLabels: Record<Status, string> = {
   not_started: "Не начато", in_progress: "В работе", done: "Выполнено",
 };

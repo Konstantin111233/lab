@@ -1,16 +1,10 @@
 import { useState, type FormEvent } from "react";
-import { ApiError, createCourse, createTask, updateCourse, updateTask } from "../api/client";
+import { createCourse, createTask, updateCourse, updateTask } from "../api/client";
 import { priorityLabels, statusLabels, type Course, type Priority, type Status, type Task } from "../api/study";
 import { ErrorState, LoadingState, PartialState, ValidationState } from "./States";
 import { Button, Input, Select } from "./ui/Controls";
 import { Modal } from "./ui/Surfaces";
-
-function localDateTime(value?: string) {
-  if (!value) return "";
-  const date = new Date(value);
-  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
-  return local.toISOString().slice(0, 16);
-}
+import { localDateTime, readFields, saveError } from "./editorFields";
 
 type EditorProps = {
   kind: "course" | "task";
@@ -32,23 +26,7 @@ export function Editor({ kind, record, courses, loadingCourses, courseError, ret
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const data = new FormData(event.currentTarget);
-    const field = (name: string) => String(data.get(name) ?? "");
-    const name = field("name").trim();
-    const color = field("color");
-    const courseId = Number(field("course_id"));
-    const deadline = field("due_at");
-    const due = new Date(deadline);
-    const description = field("description").trim();
-    const next: Record<string, string> = {};
-    const limit = kind === "course" ? 100 : 200;
-    if (!name || [...name].length > limit) next.name = `Введите от 1 до ${limit} символов.`;
-    if (kind === "course" && !/^#[0-9a-f]{6}$/i.test(color)) next.color = "Нужен цвет в формате #RRGGBB.";
-    if (kind === "task") {
-      if (!courseId) next.course_id = "Выберите дисциплину.";
-      if (Number.isNaN(due.getTime()) || localDateTime(due.toISOString()) !== deadline) next.due_at = "Введите допустимые местные дату и время.";
-      if ([...description].length > 2000) next.description = "Не более 2000 символов.";
-    }
+    const { name, color, courseId, due, description, field, errors: next } = readFields(new FormData(event.currentTarget), kind);
     setErrors(next);
     if (Object.keys(next).length) return;
     setBusy(true);
@@ -63,15 +41,7 @@ export function Editor({ kind, record, courses, loadingCourses, courseError, ret
       }
       saved();
     } catch (reason) {
-      const message = reason instanceof Error ? reason.message : "Не удалось сохранить.";
-      let key = "form";
-      if (reason instanceof ApiError) {
-        if (reason.code === "course_name_conflict") key = "name";
-        else if (reason.code === "course_not_found" && kind === "task") key = "course_id";
-        else if (reason.field === "title" || reason.field === "name") key = "name";
-        else if (reason.field && ["color", "course_id", "due_at", "priority", "status", "description"].includes(reason.field)) key = reason.field;
-      }
-      setErrors({ [key]: message });
+      setErrors(saveError(reason, kind));
     } finally { setBusy(false); }
   }
 

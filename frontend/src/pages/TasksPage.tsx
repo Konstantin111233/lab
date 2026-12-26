@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { getTasks, updateTask } from "../api/client";
-import { emptyFilters, formatDue, priorityLabels, statusLabels, type Course, type Filters, type Status, type Summary, type Task } from "../api/study";
+import { emptyFilters, formatDue, lastPageOffset, priorityLabels, statusLabels, type Course, type Filters, type Status, type Summary, type Task } from "../api/study";
 import { useResource } from "../api/useResource";
 import { CourseLabel, EmptyState, ErrorState, LoadingState, Pagination, PartialState } from "../components/States";
 import { Button, Select } from "../components/ui/Controls";
@@ -70,7 +70,7 @@ export function TasksPage({ courses, loadingCourses, courseError, retryCourses, 
 
   useEffect(() => {
     if (!loading && !error && data && offset > 0 && !data.items.length)
-      setOffset(Math.max(0, Math.ceil(data.total / 20) - 1) * 20);
+      setOffset(lastPageOffset(data.total));
   }, [loading, error, data, offset]);
 
   async function changeStatus(task: Task, status: Status) {

@@ -1,4 +1,5 @@
 import type { Course, CourseInput, CoursePatch, Filters, Page, Summary, Task, TaskInput, TaskPatch } from "./study";
+import { pageSize } from "./study";
 import type { components } from "./types";
 
 export const apiBaseUrl = (import.meta.env.VITE_API_URL ?? "").replace(/\/$/, "");
@@ -41,7 +42,7 @@ async function getPage<T>(path: string, signal?: AbortSignal): Promise<Page<T>> 
 }
 
 export function getTasks(filters: Filters, offset: number, signal?: AbortSignal) {
-  const query = new URLSearchParams({ limit: "20", offset: String(offset) });
+  const query = new URLSearchParams({ limit: String(pageSize), offset: String(offset) });
   Object.entries(filters).forEach(([name, value]) => { if (value) query.set(name, value); });
   return getPage<Task>(`/tasks?${query}`, signal);
 }

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { Course } from "../api/types";
+import type { Course } from "../api/study";
 import { CourseLabel, EmptyState, ErrorState, LoadingState, Pagination, PartialState } from "../components/States";
 
 export function CoursesPage({ data, loading, error, retry, edit, remove }: {

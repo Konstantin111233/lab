@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
+import { Button, Spinner } from "./ui/Controls";
 
 export function LoadingState({ text = "Загрузка…" }: { text?: string }) {
-  return <p className="state muted" role="status">{text}</p>;
+  return <p className="state muted" role="status"><Spinner size="sm" decorative /> {text}</p>;
 }
 
 export function PartialState({ text = "Обновляем данные…" }: { text?: string }) {
@@ -13,7 +14,7 @@ export function EmptyState({ text, action }: { text: string; action?: ReactNode 
 }
 
 export function ErrorState({ text, retry }: { text: string; retry?: () => void }) {
-  return <div className="state error" role="alert"><span>{text}</span>{retry && <button type="button" onClick={retry}>Повторить</button>}</div>;
+  return <div className="state error" role="alert"><span>{text}</span>{retry && <Button size="sm" onClick={retry}>Повторить</Button>}</div>;
 }
 
 export function ValidationState({ text }: { text?: string }) {

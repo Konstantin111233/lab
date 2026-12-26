@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useState } from "react";
-import { getTasks, saveTask } from "../api/client";
-import { emptyFilters, formatDue, priorityLabels, statusLabels, type Course, type Filters, type Status, type Summary, type Task } from "../api/types";
+import { getTasks, updateTask } from "../api/client";
+import { emptyFilters, formatDue, priorityLabels, statusLabels, type Course, type Filters, type Status, type Summary, type Task } from "../api/study";
 import { useResource } from "../api/useResource";
 import { CourseLabel, EmptyState, ErrorState, LoadingState, Pagination, PartialState } from "../components/States";
+import { Button, Select } from "../components/ui/Controls";
+import { Badge, Card } from "../components/ui/Surfaces";
 
 export function SummaryPanel({ data, error, loading, retry }: {
   data?: Summary; error: string; loading: boolean; retry: () => void;
 }) {
-  return <section className="panel summary" aria-labelledby="summary-title">
+  return <section aria-labelledby="summary-title"><Card className="summary">
     <h2 id="summary-title">Сводка по дедлайнам</h2>
     {loading && (data ? <PartialState /> : <LoadingState />)}
     {error && <ErrorState text={`Не удалось обновить сводку. ${error}`} retry={retry} />}
@@ -18,18 +20,20 @@ export function SummaryPanel({ data, error, loading, retry }: {
       </details>)}
       <div className="metric"><span>Выполнено</span><strong>{data.completion_percent}%</strong></div>
     </div>}
-  </section>;
+    {data?.busiest_day && <p className="busiest-day">Самый загруженный день: <strong>{new Intl.DateTimeFormat("ru-RU", { dateStyle: "full", timeZone: "UTC" }).format(new Date(data.busiest_day.date))}</strong> · {data.busiest_day.task_count}</p>}
+    {data?.busiest_day === null && <p className="busiest-day muted">Нет предстоящих заданий</p>}
+  </Card></section>;
 }
 
-function FiltersBar({ courses, filters, setFilter, clear, disabled }: {
+export function TaskFilters({ courses, filters, setFilter, clear, disabled }: {
   courses: Course[]; filters: Filters; setFilter: <K extends keyof Filters>(name: K, value: Filters[K]) => void;
   clear: () => void; disabled: boolean;
 }) {
   return <div className="filters">
-    <label>Дисциплина <select value={filters.course_id} disabled={disabled} onChange={(e) => setFilter("course_id", e.target.value)}><option value="">Все дисциплины</option>{courses.map((course) => <option key={course.id} value={course.id}>{course.name}</option>)}</select></label>
-    <label>Статус <select value={filters.status} onChange={(e) => setFilter("status", e.target.value as Filters["status"])}><option value="">Все статусы</option>{Object.entries(statusLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
-    <label>Приоритет <select value={filters.priority} onChange={(e) => setFilter("priority", e.target.value as Filters["priority"])}><option value="">Любой приоритет</option>{Object.entries(priorityLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
-    <button onClick={clear}>Сбросить</button>
+    <Select label="Дисциплина" value={filters.course_id} disabled={disabled} onChange={(e) => setFilter("course_id", e.target.value)} options={[{ value: "", label: "Все дисциплины" }, ...courses.map((item) => ({ value: String(item.id), label: item.name }))]} />
+    <Select label="Статус" value={filters.status} onChange={(e) => setFilter("status", e.target.value as Filters["status"])} options={[{ value: "", label: "Все статусы" }, ...Object.entries(statusLabels).map(([value, label]) => ({ value, label }))]} />
+    <Select label="Приоритет" value={filters.priority} onChange={(e) => setFilter("priority", e.target.value as Filters["priority"])} options={[{ value: "", label: "Любой приоритет" }, ...Object.entries(priorityLabels).map(([value, label]) => ({ value, label }))]} />
+    <Button onClick={clear}>Сбросить</Button>
   </div>;
 }
 
@@ -43,8 +47,8 @@ function TaskTable({ tasks, courses, pending, status, edit, remove }: {
       <td data-label="Задание"><strong>{task.title}</strong>{task.description && <span className="task-description">{task.description}</span>}</td>
       <td data-label="Дисциплина"><CourseLabel name={byId.get(task.course_id)?.name ?? `Дисциплина №${task.course_id}`} color={byId.get(task.course_id)?.color} /></td>
       <td data-label="Дедлайн"><time dateTime={task.due_at}>{formatDue(task.due_at)}</time></td>
-      <td data-label="Приоритет"><span className={`tag ${task.priority}`}>{priorityLabels[task.priority]}</span></td>
-      <td data-label="Статус"><select aria-label={`Статус: ${task.title}`} value={task.status} disabled={pending !== null} onChange={(e) => status(task, e.target.value as Status)}>{Object.entries(statusLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></td>
+      <td data-label="Приоритет"><Badge tone={task.priority === "high" ? "warning" : "neutral"}>{priorityLabels[task.priority]}</Badge></td>
+      <td data-label="Статус"><div className="task-status"><Badge tone={task.status === "done" ? "success" : task.status === "in_progress" ? "info" : "neutral"}>{statusLabels[task.status]}</Badge><select aria-label={`Статус: ${task.title}`} value={task.status} disabled={pending !== null} onChange={(e) => status(task, e.target.value as Status)}>{Object.entries(statusLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></div></td>
       <td data-label="Действия"><div className="actions"><button onClick={() => edit(task)}>Изменить</button><button className="danger" onClick={() => remove(task)}>Удалить</button></div></td>
     </tr>)}</tbody>
   </table></div>;
@@ -72,14 +76,14 @@ export function TasksPage({ courses, loadingCourses, courseError, retryCourses, 
   async function changeStatus(task: Task, status: Status) {
     setPending(task.id);
     setMutationError("");
-    try { await saveTask({ status }, task.id); refresh(); }
+    try { await updateTask(task.id, { status }); refresh(); }
     catch (reason) { setMutationError(reason instanceof Error ? reason.message : "Не удалось изменить статус."); }
     finally { setPending(null); }
   }
 
   return <section className="panel" aria-labelledby="tasks-title">
     <div className="panel-head"><div><h2 id="tasks-title">Задания</h2><p className="muted">Сначала ближайшие дедлайны</p></div><button className="primary" onClick={() => courses.length ? edit() : goCourses()}>Добавить задание</button></div>
-    <FiltersBar courses={courses} filters={filters} setFilter={(name, value) => { setFilters((old) => ({ ...old, [name]: value })); setOffset(0); }} clear={clear} disabled={loadingCourses || Boolean(courseError)} />
+    <TaskFilters courses={courses} filters={filters} setFilter={(name, value) => { setFilters((old) => ({ ...old, [name]: value })); setOffset(0); }} clear={clear} disabled={loadingCourses || Boolean(courseError)} />
     {courseError && <ErrorState text={`Дисциплины недоступны. ${courseError}`} retry={retryCourses} />}
     {loading && (data ? <PartialState /> : <LoadingState />)}
     {pending !== null && <PartialState text="Сохраняем статус…" />}

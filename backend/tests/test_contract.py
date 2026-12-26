@@ -278,3 +278,24 @@ def test_summary_calendar_and_reopen(client: TestClient, monkeypatch: pytest.Mon
 
 def test_published_contract(client: TestClient) -> None:
     assert client.get("/openapi.json").json() == CONTRACT
+
+
+def test_query_integers_beyond_sqlite_range(client: TestClient) -> None:
+    large = 2**63
+    check(client, "POST", "/api/courses", 201, example=True)
+    check(client, "POST", "/api/tasks", 201, example=True)
+    for path in ("/api/tasks", "/api/courses"):
+        response = client.get(path, params={"offset": large})
+        assert (response.status_code, response.json(), response.headers["X-Total-Count"]) == (
+            200,
+            [],
+            "1",
+        )
+    filtered = client.get("/api/tasks", params={"course_id": large})
+    assert (filtered.status_code, filtered.json(), filtered.headers["X-Total-Count"]) == (
+        200,
+        [],
+        "0",
+    )
+    check(client, "DELETE", "/api/courses/{course_id}", 404, ids={"course_id": large})
+    check(client, "DELETE", "/api/tasks/{task_id}", 404, ids={"task_id": large})

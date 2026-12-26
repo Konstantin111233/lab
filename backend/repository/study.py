@@ -3,10 +3,15 @@ from sqlalchemy.orm import Session
 
 from backend.models.study import Course, Task
 
+SQLITE_MAX_INTEGER = 2**63 - 1
+
 
 def list_courses(session: Session, limit: int, offset: int) -> tuple[list[Course], int]:
+    count = session.scalar(select(func.count(Course.id))) or 0
+    if offset >= count:
+        return [], count
     query = select(Course).order_by(Course.id).offset(offset).limit(limit)
-    return list(session.scalars(query)), session.scalar(select(func.count(Course.id))) or 0
+    return list(session.scalars(query)), count
 
 
 def task_order() -> tuple:
@@ -22,6 +27,8 @@ def list_tasks(
     limit: int,
     offset: int,
 ) -> tuple[list[Task], int]:
+    if course_id is not None and course_id > SQLITE_MAX_INTEGER:
+        return [], 0
     filters = []
     for column, value in (
         (Task.course_id, course_id),
@@ -30,8 +37,10 @@ def list_tasks(
     ):
         if value is not None:
             filters.append(column == value)
-    query = select(Task).where(*filters).order_by(*task_order()).offset(offset).limit(limit)
     count = session.scalar(select(func.count(Task.id)).where(*filters)) or 0
+    if offset >= count:
+        return [], count
+    query = select(Task).where(*filters).order_by(*task_order()).offset(offset).limit(limit)
     return list(session.scalars(query)), count
 
 
@@ -40,10 +49,14 @@ def all_tasks(session: Session) -> list[Task]:
 
 
 def get_course(session: Session, course_id: int) -> Course | None:
+    if course_id > SQLITE_MAX_INTEGER:
+        return None
     return session.get(Course, course_id)
 
 
 def get_task(session: Session, task_id: int) -> Task | None:
+    if task_id > SQLITE_MAX_INTEGER:
+        return None
     return session.get(Task, task_id)
 
 

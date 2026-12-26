@@ -1,0 +1,118 @@
+{
+  "openapi": "3.1.0",
+  "info": {"title": "StudyFlow API", "version": "0.1.0", "description": "Контракт первой версии учебного трекера"},
+  "paths": {
+    "/api/courses": {
+      "get": {
+        "operationId": "listCourses", "summary": "Список дисциплин", "description": "FR-001. Страница дисциплин в порядке ID.",
+        "parameters": [{"$ref": "#/components/parameters/Limit"}, {"$ref": "#/components/parameters/Offset"}],
+        "responses": {
+          "200": {"description": "Список дисциплин", "headers": {"X-Total-Count": {"$ref": "#/components/headers/TotalCount"}}, "content": {"application/json": {"schema": {"type": "array", "items": {"$ref": "#/components/schemas/Course"}}, "example": [{"id": 1, "name": "Математика", "color": "#2563EB"}]}}},
+          "422": {"$ref": "#/components/responses/Validation"}, "500": {"$ref": "#/components/responses/Internal"}
+        }
+      },
+      "post": {
+        "operationId": "createCourse", "summary": "Создать дисциплину", "description": "FR-001. Название уникально после обрезки и без учёта регистра.",
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/CourseCreate"}, "example": {"name": "Математика", "color": "#2563EB"}}}},
+        "responses": {"201": {"$ref": "#/components/responses/CourseCreated"}, "409": {"$ref": "#/components/responses/NameConflict"}, "422": {"$ref": "#/components/responses/Validation"}, "500": {"$ref": "#/components/responses/Internal"}}
+      }
+    },
+    "/api/courses/{course_id}": {
+      "parameters": [{"$ref": "#/components/parameters/CourseId"}],
+      "patch": {
+        "operationId": "updateCourse", "summary": "Редактировать дисциплину", "description": "FR-002. Обновляет название или цвет, пропущенные поля не изменяет.",
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/CoursePatch"}, "example": {"color": "#15803D"}}}},
+        "responses": {"200": {"description": "Обновлённая дисциплина", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Course"}, "example": {"id": 1, "name": "Математика", "color": "#15803D"}}}}, "404": {"$ref": "#/components/responses/CourseMissing"}, "409": {"$ref": "#/components/responses/NameConflict"}, "422": {"$ref": "#/components/responses/Validation"}, "500": {"$ref": "#/components/responses/Internal"}}
+      },
+      "delete": {
+        "operationId": "deleteCourse", "summary": "Удалить дисциплину", "description": "FR-002. Удаление возможно только при отсутствии заданий.",
+        "responses": {"204": {"description": "Дисциплина удалена, тело отсутствует"}, "404": {"$ref": "#/components/responses/CourseMissing"}, "409": {"$ref": "#/components/responses/CourseHasTasks"}, "422": {"$ref": "#/components/responses/Validation"}, "500": {"$ref": "#/components/responses/Internal"}}
+      }
+    },
+    "/api/tasks": {
+      "get": {
+        "operationId": "listTasks", "summary": "Список заданий", "description": "FR-005, FR-006, FR-007. Фильтры применяются вместе. Сортировка: дедлайн, приоритет от высокого к низкому, затем ID. Неизвестный course_id даёт пустой список.",
+        "parameters": [
+          {"name": "course_id", "in": "query", "description": "FR-005. Фильтр дисциплины", "schema": {"$ref": "#/components/schemas/Id"}, "example": 1},
+          {"name": "status", "in": "query", "schema": {"$ref": "#/components/schemas/Status"}, "example": "not_started"},
+          {"name": "priority", "in": "query", "schema": {"$ref": "#/components/schemas/Priority"}, "example": "normal"},
+          {"$ref": "#/components/parameters/Limit"}, {"$ref": "#/components/parameters/Offset"}
+        ],
+        "responses": {
+          "200": {"description": "Список заданий, в том числе пустой", "headers": {"X-Total-Count": {"$ref": "#/components/headers/TotalCount"}}, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/TaskList"}, "example": [{"id": 1, "course_id": 1, "title": "Лабораторная №6", "due_at": "2027-01-10T15:00:00Z", "priority": "normal", "status": "not_started", "description": null}]}}},
+          "422": {"$ref": "#/components/responses/Validation"}, "500": {"$ref": "#/components/responses/Internal"}
+        }
+      },
+      "post": {
+        "operationId": "createTask", "summary": "Создать задание", "description": "FR-003. Начальный статус not_started; приоритет по умолчанию normal.",
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/TaskCreate"}, "example": {"title": "Лабораторная №6", "course_id": 1, "due_at": "2027-01-10T18:00:00+03:00"}}}},
+        "responses": {"201": {"$ref": "#/components/responses/TaskCreated"}, "404": {"$ref": "#/components/responses/CourseMissing"}, "422": {"$ref": "#/components/responses/Validation"}, "500": {"$ref": "#/components/responses/Internal"}}
+      }
+    },
+    "/api/tasks/{task_id}": {
+      "parameters": [{"$ref": "#/components/parameters/TaskId"}],
+      "patch": {
+        "operationId": "updateTask", "summary": "Редактировать задание", "description": "FR-004. Обновляет указанные поля, позволяет вернуть выполненное задание в работу.",
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/TaskPatch"}, "example": {"status": "done"}}}},
+        "responses": {
+          "200": {"description": "Обновлённое задание", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Task"}, "example": {"id": 1, "course_id": 1, "title": "Лабораторная №6", "due_at": "2027-01-10T15:00:00Z", "priority": "normal", "status": "done", "description": null}}}},
+          "404": {"description": "Не найдено задание или новая дисциплина", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "examples": {"taskMissing": {"value": {"detail": "Задание не найдено", "code": "task_not_found"}}, "courseMissing": {"value": {"detail": "Дисциплина не найдена", "code": "course_not_found"}}}}}},
+          "422": {"$ref": "#/components/responses/Validation"}, "500": {"$ref": "#/components/responses/Internal"}
+        }
+      },
+      "delete": {
+        "operationId": "deleteTask", "summary": "Удалить задание", "description": "FR-004. Интерфейс подтверждает удаление до вызова API.",
+        "responses": {"204": {"description": "Задание удалено, тело отсутствует"}, "404": {"$ref": "#/components/responses/TaskMissing"}, "422": {"$ref": "#/components/responses/Validation"}, "500": {"$ref": "#/components/responses/Internal"}}
+      }
+    },
+    "/api/summary": {
+      "get": {
+        "operationId": "getSummary", "summary": "Сводка по дедлайнам", "description": "FR-008, FR-009. Группы незавершённых заданий по местному календарю и доля выполнения по всем заданиям.",
+        "parameters": [{"name": "timezone", "in": "query", "required": true, "description": "IANA-зона браузера. Неизвестное имя — 422.", "schema": {"type": "string", "minLength": 1}, "example": "Europe/Moscow"}],
+        "responses": {
+          "200": {"description": "Сводка заданий", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Summary"}, "example": {"overdue": [], "today": [], "next_7_days": [], "completion_percent": 0, "busiest_day": null}}}},
+          "422": {"$ref": "#/components/responses/Validation"}, "500": {"$ref": "#/components/responses/Internal"}
+        }
+      }
+    }
+  },
+  "components": {
+    "parameters": {
+      "Limit": {"name": "limit", "in": "query", "schema": {"type": "integer", "minimum": 1, "maximum": 100, "default": 20}, "example": 20},
+      "Offset": {"name": "offset", "in": "query", "schema": {"type": "integer", "minimum": 0, "default": 0}, "example": 0},
+      "CourseId": {"name": "course_id", "in": "path", "required": true, "schema": {"$ref": "#/components/schemas/Id"}, "example": 1},
+      "TaskId": {"name": "task_id", "in": "path", "required": true, "schema": {"$ref": "#/components/schemas/Id"}, "example": 1}
+    },
+    "headers": {"TotalCount": {"required": true, "description": "Число записей после фильтрации, до пагинации", "schema": {"type": "integer", "minimum": 0}, "example": 7}},
+    "schemas": {
+      "Id": {"type": "integer", "minimum": 1},
+      "Color": {"type": "string", "pattern": "^#[0-9A-Fa-f]{6}$"},
+      "CourseName": {"type": "string", "minLength": 1, "maxLength": 100, "description": "Длина после обрезки краевых пробелов"},
+      "Title": {"type": "string", "minLength": 1, "maxLength": 200, "description": "Длина после обрезки краевых пробелов"},
+      "Description": {"type": ["string", "null"], "maxLength": 2000},
+      "DueAt": {"type": "string", "format": "date-time", "description": "RFC 3339 с часовым смещением; в ответах UTC с Z"},
+      "Priority": {"type": "string", "enum": ["low", "normal", "high"]},
+      "Status": {"type": "string", "enum": ["not_started", "in_progress", "done"]},
+      "CourseCreate": {"type": "object", "additionalProperties": false, "required": ["name", "color"], "properties": {"name": {"$ref": "#/components/schemas/CourseName"}, "color": {"$ref": "#/components/schemas/Color"}}},
+      "CoursePatch": {"type": "object", "additionalProperties": false, "minProperties": 1, "properties": {"name": {"$ref": "#/components/schemas/CourseName"}, "color": {"$ref": "#/components/schemas/Color"}}},
+      "Course": {"type": "object", "additionalProperties": false, "required": ["id", "name", "color"], "properties": {"id": {"$ref": "#/components/schemas/Id"}, "name": {"$ref": "#/components/schemas/CourseName"}, "color": {"$ref": "#/components/schemas/Color"}}},
+      "TaskCreate": {"type": "object", "additionalProperties": false, "required": ["course_id", "title", "due_at"], "properties": {"course_id": {"$ref": "#/components/schemas/Id"}, "title": {"$ref": "#/components/schemas/Title"}, "due_at": {"$ref": "#/components/schemas/DueAt"}, "priority": {"$ref": "#/components/schemas/Priority", "default": "normal"}, "description": {"$ref": "#/components/schemas/Description", "default": null}}},
+      "TaskPatch": {"type": "object", "additionalProperties": false, "minProperties": 1, "properties": {"course_id": {"$ref": "#/components/schemas/Id"}, "title": {"$ref": "#/components/schemas/Title"}, "due_at": {"$ref": "#/components/schemas/DueAt"}, "priority": {"$ref": "#/components/schemas/Priority"}, "status": {"$ref": "#/components/schemas/Status"}, "description": {"$ref": "#/components/schemas/Description"}}},
+      "Task": {"type": "object", "additionalProperties": false, "required": ["id", "course_id", "title", "due_at", "priority", "status", "description"], "properties": {"id": {"$ref": "#/components/schemas/Id"}, "course_id": {"$ref": "#/components/schemas/Id"}, "title": {"$ref": "#/components/schemas/Title"}, "due_at": {"$ref": "#/components/schemas/DueAt"}, "priority": {"$ref": "#/components/schemas/Priority"}, "status": {"$ref": "#/components/schemas/Status"}, "description": {"$ref": "#/components/schemas/Description"}}},
+      "TaskList": {"type": "array", "items": {"$ref": "#/components/schemas/Task"}},
+      "BusiestDay": {"type": "object", "additionalProperties": false, "required": ["date", "task_count"], "properties": {"date": {"type": "string", "format": "date"}, "task_count": {"type": "integer", "minimum": 1}}},
+      "Summary": {"type": "object", "additionalProperties": false, "required": ["overdue", "today", "next_7_days", "completion_percent"], "properties": {"overdue": {"$ref": "#/components/schemas/TaskList"}, "today": {"$ref": "#/components/schemas/TaskList"}, "next_7_days": {"$ref": "#/components/schemas/TaskList"}, "completion_percent": {"type": "integer", "minimum": 0, "maximum": 100}, "busiest_day": {"anyOf": [{"$ref": "#/components/schemas/BusiestDay"}, {"type": "null"}], "description": "FR-009. Пропущено, если FR-009 не реализован; null при пустом периоде"}}},
+      "Error": {"type": "object", "additionalProperties": false, "required": ["detail", "code"], "properties": {"detail": {"type": "string", "minLength": 1}, "code": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"}}}
+    },
+    "responses": {
+      "CourseCreated": {"description": "Дисциплина создана", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Course"}, "example": {"id": 1, "name": "Математика", "color": "#2563EB"}}}},
+      "TaskCreated": {"description": "Задание создано", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Task"}, "example": {"id": 1, "course_id": 1, "title": "Лабораторная №6", "due_at": "2027-01-10T15:00:00Z", "priority": "normal", "status": "not_started", "description": null}}}},
+      "Validation": {"description": "Ошибка валидации", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"detail": "Проверьте параметры запроса", "code": "validation_failed"}}}},
+      "CourseMissing": {"description": "Дисциплина не найдена", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"detail": "Дисциплина не найдена", "code": "course_not_found"}}}},
+      "TaskMissing": {"description": "Задание не найдено", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"detail": "Задание не найдено", "code": "task_not_found"}}}},
+      "NameConflict": {"description": "Название уже занято", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"detail": "Дисциплина с таким названием уже есть", "code": "course_name_conflict"}}}},
+      "CourseHasTasks": {"description": "Дисциплина содержит задания", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"detail": "Сначала удалите или перенесите задания", "code": "course_has_tasks"}}}},
+      "Internal": {"description": "Внутренняя ошибка", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"detail": "Не удалось выполнить запрос", "code": "internal_error"}}}}
+    }
+  }
+}

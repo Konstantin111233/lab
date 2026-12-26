@@ -101,7 +101,13 @@ def test_operation_examples(client: TestClient) -> None:
         == "done"
     )
     summary = check(client, "GET", "/api/summary", 200, params={"timezone": "Europe/Moscow"})
-    assert summary == {"overdue": [], "today": [], "next_7_days": [], "completion_percent": 100}
+    assert summary == {
+        "overdue": [],
+        "today": [],
+        "next_7_days": [],
+        "completion_percent": 100,
+        "busiest_day": None,
+    }
     check(client, "DELETE", "/api/tasks/{task_id}", 204, ids=task_ids)
     check(client, "DELETE", "/api/courses/{course_id}", 204, ids=course_ids)
 
@@ -259,6 +265,7 @@ def test_summary_calendar_and_reopen(client: TestClient, monkeypatch: pytest.Mon
     assert [t["title"] for t in summary["overdue"]] == ["Yesterday", "Today overdue"]
     assert [t["title"] for t in summary["today"]] == ["Today overdue", "Today"]
     assert [t["title"] for t in summary["next_7_days"]] == ["Tomorrow"]
+    assert summary["busiest_day"] == {"date": "2026-12-28", "task_count": 1}
     task_ids = {"task_id": summary["overdue"][1]["id"]}
     check(client, "PATCH", "/api/tasks/{task_id}", 200, ids=task_ids, body={"status": "done"})
     updated = check(client, "GET", "/api/summary", 200, params=params)
@@ -278,6 +285,22 @@ def test_summary_calendar_and_reopen(client: TestClient, monkeypatch: pytest.Mon
 
 def test_published_contract(client: TestClient) -> None:
     assert client.get("/openapi.json").json() == CONTRACT
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"course_id": True},
+        {"course_id": "1"},
+        {"due_at": "0001-01-01T00:00:00+05:00"},
+        {"due_at": "9999-12-31T23:59:59Z"},
+    ],
+)
+def test_invalid_task_values(client: TestClient, changes: dict) -> None:
+    example = CONTRACT["paths"]["/api/tasks"]["post"]["requestBody"]["content"]["application/json"][
+        "example"
+    ]
+    check(client, "POST", "/api/tasks", 422, body={**example, **changes})
 
 
 def test_query_integers_beyond_sqlite_range(client: TestClient) -> None:

@@ -29,5 +29,8 @@ npm.cmd run dev
 ## Лабораторные работы
 
 - [ЛР №5 — настройка агентной среды и каркас проекта](docs/lab5.md).
-- [ЛР №6 — требования и прототип](docs/lab6.md) — части 1–5.
+- [ЛР №6 — отчёт для преподавателя](docs/lab6.md).
+  - [PRD](docs/PRD.md) · [Матрица трассируемости](docs/TRACEABILITY.md) · [Модель данных](docs/DATA_MODEL.md)
+  - [API](docs/API.md) · [OpenAPI 3.1](docs/openapi.json) · [Экраны](docs/SCREENS.md)
+  - [Архитектура](docs/ARCHITECTURE.md) · [ADR по SQLite](docs/adr/0001-sqlite.md) · [Эксперимент](docs/experiment.md)
 - [Журнал промптов](docs/prompts.md).

@@ -92,5 +92,5 @@ def delete_task(db: Database, task_id: Id) -> Response:
 
 @router.get("/summary", response_model=SummaryOut, operation_id="getSummary")
 def get_summary(db: Database, timezone: Annotated[str, Query(min_length=1)]) -> SummaryOut:
-    """FR-008: сводка по местному календарю."""
+    """FR-008, FR-009: сводка и самый загруженный день по местному календарю."""
     return SummaryOut.model_validate(study.summary(db, timezone))

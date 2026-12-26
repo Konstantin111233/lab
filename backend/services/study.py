@@ -1,4 +1,6 @@
-from datetime import UTC, datetime, timedelta
+from collections import Counter
+from datetime import UTC, date, datetime, timedelta
+from typing import TypedDict
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from sqlalchemy.exc import IntegrityError
@@ -6,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from backend.models.study import Course, Task
 from backend.repository import study as repo
-from backend.schemas.study import CourseCreate, CoursePatch, TaskCreate, TaskPatch
+from backend.schemas.study import BusiestDayOut, CourseCreate, CoursePatch, TaskCreate, TaskPatch
 from backend.services.errors import StudyError
 
 
@@ -50,6 +52,7 @@ def delete_course(session: Session, course_id: int) -> None:
 
 
 def require_course(session: Session, course_id: int) -> Course:
+    """FR-001–FR-004: найти связанную дисциплину или вернуть 404."""
     course = repo.get_course(session, course_id)
     if course is None:
         raise StudyError(404, "course_not_found", "Дисциплина не найдена")
@@ -57,6 +60,7 @@ def require_course(session: Session, course_id: int) -> Course:
 
 
 def name_conflict() -> StudyError:
+    """FR-001, FR-002: конфликт уникального названия дисциплины."""
     return StudyError(409, "course_name_conflict", "Дисциплина с таким названием уже есть")
 
 
@@ -69,6 +73,8 @@ def tasks(
     offset: int,
 ) -> tuple[list[Task], int]:
     """FR-005, FR-006, FR-007: фильтры, порядок и страницы списка."""
+    if not 1 <= limit <= 100 or offset < 0:
+        raise StudyError(422, "validation_failed", "Укажите limit от 1 до 100 и offset от 0")
     return repo.list_tasks(session, course_id, status, priority, limit, offset)
 
 
@@ -105,6 +111,7 @@ def delete_task(session: Session, task_id: int) -> None:
 
 
 def require_task(session: Session, task_id: int) -> Task:
+    """FR-004: найти задание для изменения или удаления."""
     task = repo.get_task(session, task_id)
     if task is None:
         raise StudyError(404, "task_not_found", "Задание не найдено")
@@ -112,11 +119,20 @@ def require_task(session: Session, task_id: int) -> Task:
 
 
 def utc_for_storage(value: datetime) -> datetime:
+    """FR-003, FR-004: привести дедлайн к UTC перед записью."""
     return value.astimezone(UTC).replace(tzinfo=None)
 
 
-def summary(session: Session, zone_name: str, now: datetime | None = None) -> dict:
-    """FR-008: группы дедлайнов и процент по всем заданиям."""
+class SummaryData(TypedDict):
+    overdue: list[Task]
+    today: list[Task]
+    next_7_days: list[Task]
+    completion_percent: int
+    busiest_day: BusiestDayOut | None
+
+
+def summary(session: Session, zone_name: str, now: datetime | None = None) -> SummaryData:
+    """FR-008, FR-009: сводка, процент выполнения и самый загруженный день."""
     try:
         zone = ZoneInfo(zone_name)
     except (ZoneInfoNotFoundError, ValueError) as exc:
@@ -127,24 +143,31 @@ def summary(session: Session, zone_name: str, now: datetime | None = None) -> di
     last_day = dates + timedelta(days=7)
     records = repo.all_tasks(session)
     overdue, today, next_7_days = [], [], []
+    counts: Counter[date] = Counter()
     done = 0
     for task in records:
         if task.status == "done":
             done += 1
             continue
         due = task.due_at.replace(tzinfo=UTC)
-        local_date = due.astimezone(zone).date()
         if due < now:
             overdue.append(task)
+        try:
+            local_date = due.astimezone(zone).date()
+        except OverflowError:
+            # Крайние даты могли сохраниться в более ранней версии.
+            continue
         if local_date == dates:
             today.append(task)
         elif dates < local_date <= last_day:
             next_7_days.append(task)
+            counts[local_date] += 1
     total = len(records)
-    # FR-009 (Should): самый загруженный день добавится после прототипа.
+    busiest = min(counts, key=lambda day: (-counts[day], day)) if counts else None
     return {
         "overdue": overdue,
         "today": today,
         "next_7_days": next_7_days,
         "completion_percent": (200 * done + total) // (2 * total) if total else 0,
+        "busiest_day": BusiestDayOut(date=busiest, task_count=counts[busiest]) if busiest else None,
     }

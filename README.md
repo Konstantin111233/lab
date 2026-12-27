@@ -10,7 +10,7 @@ StudyFlow — учебный трекер дедлайнов. В прототи�
 
 ```powershell
 py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -e ".[dev]"
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe -m uvicorn backend.main:app --reload --port 8000
 ```
 
@@ -26,6 +26,12 @@ npm.cmd run dev
 
 По умолчанию Vite открывает приложение на <http://localhost:5173>.
 
+## Запуск в Docker
+
+Задайте собственный `SECRET_KEY` в окружении или в локальном `.env`, созданном из `.env.example`. Production не принимает пустое значение или заглушку. Затем выполните `docker compose up -d --build --wait` из корня. Интерфейс: <http://127.0.0.1:8080>; API: <http://127.0.0.1:8000/docs>.
+
+Docker хранит SQLite в именованном томе. Обычный `docker compose down` сохраняет этот том. Локальный `studyflow.db` не копируется в контейнер и остаётся на месте. Для запуска интерфейса используйте стандартный префикс `/api`.
+
 ## Лабораторные работы
 
 - [ЛР №5 — настройка агентной среды и каркас проекта](docs/lab5.md).
@@ -36,3 +42,4 @@ npm.cmd run dev
 - [Журнал промптов](docs/prompts.md).
 - [ЛР №7 — дизайн, бэкенд и фронтенд](docs/lab7.md).
   - [Итоговый отчёт](docs/reviews/lr7-report.md) · [Ревью бэкенда](docs/reviews/lr7-backend.md) · [Сценарии в браузере](docs/reviews/lr7-manual.md)
+- [ЛР №8 — развёртывание и сопровождение](docs/lab8.md) — части 1–3.

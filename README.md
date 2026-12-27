@@ -1,6 +1,6 @@
 # StudyFlow
 
-StudyFlow — учебный трекер дедлайнов. В прототипе можно вести дисциплины и задания, менять статусы, применять фильтры и смотреть сводку по срокам.
+StudyFlow — учебный трекер дедлайнов. В нём можно вести дисциплины и задания, менять статусы, применять фильтры и смотреть сводку по срокам.
 
 Стек: Python 3.12, FastAPI, SQLAlchemy 2.0, Pydantic v2, SQLite, React 18, TypeScript и Vite.
 
@@ -39,7 +39,13 @@ Docker хранит SQLite в именованном томе. Обычный `d
   - [PRD](docs/PRD.md) · [Матрица трассируемости](docs/TRACEABILITY.md) · [Модель данных](docs/DATA_MODEL.md)
   - [API](docs/API.md) · [OpenAPI 3.1](docs/openapi.json) · [Экраны](docs/SCREENS.md)
   - [Архитектура](docs/ARCHITECTURE.md) · [ADR по SQLite](docs/adr/0001-sqlite.md) · [Эксперимент](docs/experiment.md)
-- [Журнал промптов](docs/prompts.md).
 - [ЛР №7 — дизайн, бэкенд и фронтенд](docs/lab7.md).
   - [Итоговый отчёт](docs/reviews/lr7-report.md) · [Ревью бэкенда](docs/reviews/lr7-backend.md) · [Сценарии в браузере](docs/reviews/lr7-manual.md)
-- [ЛР №8 — развёртывание и сопровождение](docs/lab8.md) — части 1–3.
+- [ЛР №8 — развёртывание и сопровождение](docs/lab8.md).
+  - [CI и локальные проверки](docs/CI.md) · [Регламент сопровождения](docs/MAINTENANCE.md) · [Постмортем INC-001](docs/incidents/INC-001.md)
+
+[Журнал промптов по всем работам](docs/prompts.md) · [Журнал изменений](CHANGELOG.md)
+
+## Проверки
+
+Установите `requirements-dev.txt` в `.venv` и зависимости фронтенда через `npm ci`. Запустите `bash scripts/check.sh` (на Windows — в Git Bash). Для запущенного тестового API: `bash scripts/smoke.sh http://127.0.0.1:8000`. Подробности и артефакты GitHub Actions — в [документации CI](docs/CI.md).

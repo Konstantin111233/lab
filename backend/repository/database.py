@@ -35,3 +35,8 @@ def get_session(request: Request) -> Iterator[Session]:
 
 
 Database = Annotated[Session, Depends(get_session)]
+
+
+def check_database(engine: Engine) -> None:
+    with engine.connect() as connection:
+        connection.exec_driver_sql("SELECT 1 FROM courses LIMIT 1")

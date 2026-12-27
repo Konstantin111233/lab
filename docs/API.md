@@ -1,6 +1,10 @@
 # Контракт REST API StudyFlow
 
-Машиночитаемый контракт: [openapi.json](openapi.json), OpenAPI 3.1. Пути начинаются с `/api`; авторизации нет. Текущий `/api/health` — служебный маршрут каркаса, не часть контракта пользовательских функций.
+Машиночитаемый контракт: [openapi.json](openapi.json), OpenAPI 3.1. Пути по умолчанию начинаются с `/api`; авторизации нет.
+
+- `GET /api/health` — HTTP 200 и `{status, version, uptime_seconds, timestamp}`. БД не проверяется.
+- `GET /api/health/ready` — HTTP 200 с `{status: "ok", database: "ok"}` или 503 с `{status: "degraded", database: "error"}`.
+- Ответ содержит `X-Request-ID`. Если клиент передал UUID, он используется для корреляции; иначе сервер создаёт новый.
 
 | Метод и путь | FR | Запрос | Успех |
 |---|---|---|---|

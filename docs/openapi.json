@@ -1,7 +1,22 @@
 {
   "openapi": "3.1.0",
-  "info": {"title": "StudyFlow API", "version": "0.1.0", "description": "Контракт первой версии учебного трекера"},
+  "info": {"title": "StudyFlow API", "version": "1.0.0", "description": "Контракт первой версии учебного трекера"},
   "paths": {
+    "/api/health": {
+      "get": {
+        "operationId": "liveness", "summary": "Проверка процесса", "description": "Проверяет работу процесса без обращения к БД.",
+        "responses": {"200": {"description": "Процесс отвечает", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Liveness"}}}}}
+      }
+    },
+    "/api/health/ready": {
+      "get": {
+        "operationId": "readiness", "summary": "Готовность БД", "description": "Проверяет возможность чтения из SQLite.",
+        "responses": {
+          "200": {"description": "База готова", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Readiness"}, "example": {"status": "ok", "database": "ok"}}}},
+          "503": {"description": "База недоступна", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Readiness"}, "example": {"status": "degraded", "database": "error"}}}}
+        }
+      }
+    },
     "/api/courses": {
       "get": {
         "operationId": "listCourses", "summary": "Список дисциплин", "description": "FR-001. Страница дисциплин в порядке ID.",
@@ -85,6 +100,8 @@
     },
     "headers": {"TotalCount": {"required": true, "description": "Число записей после фильтрации, до пагинации", "schema": {"type": "integer", "minimum": 0}, "example": 7}},
     "schemas": {
+      "Liveness": {"type": "object", "required": ["status", "version", "uptime_seconds", "timestamp"], "properties": {"status": {"const": "ok"}, "version": {"type": "string"}, "uptime_seconds": {"type": "number", "minimum": 0}, "timestamp": {"type": "string", "format": "date-time"}}},
+      "Readiness": {"type": "object", "required": ["status", "database"], "oneOf": [{"properties": {"status": {"const": "ok"}, "database": {"const": "ok"}}}, {"properties": {"status": {"const": "degraded"}, "database": {"const": "error"}}}]},
       "Id": {"type": "integer", "minimum": 1},
       "Color": {"type": "string", "pattern": "^#[0-9A-Fa-f]{6}$"},
       "CourseName": {"type": "string", "minLength": 1, "maxLength": 100, "description": "Длина после обрезки краевых пробелов"},
